@@ -1,5 +1,7 @@
 package il.ac.tau.cs.software1.bigram;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -79,8 +81,43 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public String[] buildVocabularyIndex(String fileName) throws IOException { // Question 1
-        // TODO: implement
-        return null;
+        BufferedReader reader = new BufferedReader(new FileReader(fileName));
+
+        String currentLine = reader.readLine();
+
+        String[] legalWords = new String[MAX_VOCABULARY_SIZE];
+        int count = 0;
+
+        String line;
+        while (currentLine != null && legalWords[MAX_VOCABULARY_SIZE-1] == null) {
+
+            String[] currentSplit = currentLine.trim().split("\\s+");
+
+            for (String word : currentSplit) {
+                if (!word.equals("") && count < MAX_VOCABULARY_SIZE) {
+                    String normalized = normalizeWord(word);
+                    if (normalized != null && contains(legalWords, count, normalized)) {
+                        legalWords[count] = normalized;
+                        count++;
+                    }
+                }
+            }
+            currentLine = reader.readLine();
+        }
+
+        reader.close();
+        String[] result = new String[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = legalWords[i];
+        }
+        return result;
+    }
+
+    private static boolean contains(String[] arr, int size, String word) {
+        for (int i = 0; i<size; i++) {
+            if (arr[i].equals(word)) return true;
+        }
+        return false;
     }
 
     /*
@@ -88,8 +125,60 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public int[][] buildCountsArray(String fileName, String[] vocabulary) throws IOException { // Question 2
-        // TODO: implement
-        return null;
+        int length = vocabulary.length;
+        int[][] counts = new int[length][length];
+        BufferedReader reader = new BufferedReader(new FileReader(fileName));
+
+        String currentLine = reader.readLine();
+
+        while (currentLine != null) {
+            String[] currentSplit = currentLine.trim().split("\\s+");
+
+            for (int i = 0; i<currentSplit.length-1; i++) {
+                String currentWord = normalizeWord(currentSplit[i]);
+                String nextWord = normalizeWord(currentSplit[i+1]);
+
+                countMatrixIncrementer(currentWord, nextWord, vocabulary, counts);
+
+            }
+
+            currentLine = reader.readLine();
+        }
+
+        reader.close();
+        return counts;
+    }
+
+    private void countMatrixIncrementer(String firstWord, String secondWord, String[] vocabulary, int[][] countMatrix) {
+
+        int firstIndex = 0;
+        int secondIndex = 0;
+
+        boolean foundFirst = false;
+        boolean foundSecond = false;
+
+        for (int i = 0; i < vocabulary.length; i++) {
+
+            String vocabWord = vocabulary[i];
+
+            if (vocabWord.equals(firstWord)) {
+                firstIndex = i;
+                foundFirst = true;
+            }
+
+            if (vocabWord.equals(secondWord)) {
+                secondIndex = i;
+                foundSecond = true;
+            }
+
+            if (foundFirst && foundSecond) {
+                break;
+            }
+        }
+
+        if (foundFirst && foundSecond) {
+            countMatrix[firstIndex][secondIndex]++;
+        }
     }
 
     /*
